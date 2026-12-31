@@ -416,10 +416,14 @@ test('archive and delete leave tabs untouched and colors are never guessed', asy
 })
 
 test('release versions agree', async () => {
-  const yaml = await readFile(new URL('../plugin.yaml', import.meta.url), 'utf8')
-  const manifest = JSON.parse(await readFile(new URL('../dashboard/manifest.json', import.meta.url), 'utf8'))
-  assert.match(yaml, /^version: 0\.6\.1$/m)
-  assert.equal(manifest.version, '0.6.1')
+  const read = path => readFile(new URL(path, import.meta.url), 'utf8')
+  const version = (await read('../plugin.yaml')).match(/^version:\s*(\S+)$/m)?.[1]
+  assert.ok(version, 'plugin.yaml has a version')
+  const manifest = JSON.parse(await read('../dashboard/manifest.json'))
+  assert.equal(manifest.version, version)
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  assert.match(await read('../README.md'), new RegExp(`badge/version-${escaped}-`))
+  assert.match(await read('../docs/details.md'), new RegExp(`"version":"${escaped}"`))
 })
 
 test('a change made elsewhere is retried once, any other refusal is reported', async () => {
